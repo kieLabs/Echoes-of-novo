@@ -1,0 +1,2988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Echoes of Novo — Sci-Fi Puzzle Platformer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #091318;
+      --accent-teal: #38bdf8;
+      --accent-gold: #fbbf24;
+      --accent-danger: #f43f5e;
+      --glass-bg: rgba(10, 22, 29, 0.58);
+      --glass-border: rgba(255, 255, 255, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: #f8fafc;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #112530 0%, #060d11 100%);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Cinematic Title Overlay */
+    #title-screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, rgba(6, 16, 22, 0.35) 0%, rgba(6, 16, 22, 0.78) 100%);
+      backdrop-filter: blur(4px);
+      z-index: 30;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+      padding: 20px;
+      text-align: center;
+    }
+
+    #title-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .subtitle-tag {
+      font-size: 0.78rem;
+      letter-spacing: 0.38em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      margin-bottom: 10px;
+      font-weight: 600;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+    }
+
+    .game-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(2.4rem, 6.5vw, 5.2rem);
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      background: linear-gradient(180deg, #ffffff 15%, #bae6fd 65%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.65));
+      margin-bottom: 14px;
+    }
+
+    .tagline {
+      max-width: 540px;
+      font-size: clamp(0.9rem, 1.8vw, 1.05rem);
+      color: #cbd5e1;
+      line-height: 1.6;
+      margin-bottom: 34px;
+      font-weight: 400;
+    }
+
+    #play-btn {
+      position: relative;
+      padding: 16px 48px;
+      font-family: 'Cinzel', serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      color: #061219;
+      background: linear-gradient(135deg, #fde68a 0%, #f59e0b 100%);
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(245, 158, 11, 0.4), inset 0 2px 2px rgba(255, 255, 255, 0.7);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    }
+
+    #play-btn:hover {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 16px 38px rgba(245, 158, 11, 0.55), inset 0 2px 3px rgba(255, 255, 255, 0.9);
+    }
+
+    #play-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .controls-legend {
+      margin-top: 34px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px 22px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      background: rgba(8, 18, 24, 0.6);
+      border: 1px solid var(--glass-border);
+      padding: 10px 20px;
+      border-radius: 999px;
+    }
+
+    .key-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 5px;
+      color: #f8fafc;
+      font-weight: 600;
+      margin-right: 4px;
+    }
+
+    /* Top Minimalist HUD */
+    #top-hud {
+      position: absolute;
+      top: 16px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .chapter-badge {
+      font-family: 'Cinzel', serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #fde68a;
+    }
+
+    .hud-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: #38bdf8;
+      color: #fff;
+      transform: scale(1.06);
+    }
+
+    /* Chapter Selector Modal */
+    #chapter-modal {
+      position: absolute;
+      top: 66px;
+      left: 18px;
+      width: min(320px, 88vw);
+      background: rgba(9, 20, 27, 0.92);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 14px;
+      z-index: 25;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #chapter-modal.open {
+      display: flex;
+    }
+
+    .chapter-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid transparent;
+      color: #e2e8f0;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.16s ease;
+    }
+
+    .chapter-item:hover {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    .chapter-item.active {
+      background: rgba(251, 191, 36, 0.18);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+    }
+
+    /* Chapter Banner Toast */
+    #chapter-banner {
+      position: absolute;
+      top: 18%;
+      left: 50%;
+      transform: translate(-50%, -10px);
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.7s ease, transform 0.7s ease;
+      z-index: 15;
+    }
+
+    #chapter-banner.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    #chapter-banner .ch-num {
+      font-size: 0.75rem;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      margin-bottom: 4px;
+    }
+
+    #chapter-banner .ch-name {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(1.35rem, 3.2vw, 2.2rem);
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Responsive Touch Overlay Controls */
+    #touch-controls {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 18;
+      display: none;
+    }
+
+    @media (pointer: coarse), (max-width: 920px) {
+      #touch-controls.active {
+        display: block;
+      }
+      .controls-legend {
+        display: none;
+      }
+    }
+
+    .touch-cluster-left {
+      position: absolute;
+      bottom: 22px;
+      left: 22px;
+      display: flex;
+      gap: 14px;
+      pointer-events: auto;
+    }
+
+    .touch-cluster-right {
+      position: absolute;
+      bottom: 22px;
+      right: 22px;
+      display: grid;
+      grid-template-columns: repeat(2, 56px);
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: rgba(12, 26, 35, 0.52);
+      backdrop-filter: blur(6px);
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      touch-action: manipulation;
+    }
+
+    .touch-btn:active, .touch-btn.pressed {
+      background: rgba(56, 189, 248, 0.42);
+      border-color: #7dd3fc;
+      transform: scale(0.93);
+    }
+
+    .touch-btn.mui-btn {
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
+    }
+
+    /* Victory Overlay */
+    #victory-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 13, 19, 0.86);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 35;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.8s ease;
+    }
+
+    #victory-screen.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* Landscape Orientation Hint for Portrait Phones */
+    #rotate-hint {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #060e13;
+      z-index: 100;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 14px;
+    }
+
+    @media screen and (max-width: 600px) and (orientation: portrait) {
+      #rotate-hint {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="rotate-hint">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8">
+      <rect x="4" y="2" width="16" height="20" rx="2" transform="rotate(90 12 12)"/>
+      <path d="M9 12h6m-3-3l3 3-3 3"/>
+    </svg>
+    <h3 style="font-family: 'Cinzel', serif; color: #fde68a;">Rotate to Landscape</h3>
+    <p style="font-size: 0.9rem; color: #94a3b8; max-width: 260px;">Echoes of Novo is crafted for cinematic wide-screen exploration.</p>
+  </div>
+
+  <div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top Minimalist HUD -->
+    <div id="top-hud">
+      <div class="hud-pill">
+        <button id="chapter-menu-btn" class="hud-btn" title="Select Chapter" aria-label="Select Chapter">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+          </svg>
+        </button>
+        <span id="hud-chapter-label" class="chapter-badge">I. GOLDEN FIELDS</span>
+      </div>
+
+      <div class="hud-pill">
+        <button id="mute-btn" class="hud-btn" title="Toggle Audio" aria-label="Toggle Audio">
+          <svg id="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" style="display:none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+        <button id="restart-btn" class="hud-btn" title="Restart Checkpoint" aria-label="Restart Checkpoint">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+        <button id="fullscreen-btn" class="hud-btn" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Chapter Selection Dropdown -->
+    <div id="chapter-modal"></div>
+
+    <!-- Chapter Title Toast -->
+    <div id="chapter-banner">
+      <div id="banner-num" class="ch-num">CHAPTER I</div>
+      <div id="banner-name" class="ch-name">The Peaceful Village</div>
+    </div>
+
+    <!-- Touch Controls -->
+    <div id="touch-controls">
+      <div class="touch-cluster-left">
+        <button class="touch-btn" id="t-left" aria-label="Move Left">◀</button>
+        <button class="touch-btn" id="t-right" aria-label="Move Right">▶</button>
+        <button class="touch-btn" id="t-crouch" aria-label="Sneak">SNEAK</button>
+      </div>
+      <div class="touch-cluster-right">
+        <button class="touch-btn mui-btn" id="t-mui" aria-label="Command Mui">MUI</button>
+        <button class="touch-btn mui-btn" id="t-recall" aria-label="Recall Mui">CALL</button>
+        <button class="touch-btn" id="t-grab" aria-label="Grab or Push">GRAB</button>
+        <button class="touch-btn" id="t-jump" aria-label="Jump">JUMP</button>
+      </div>
+    </div>
+
+    <!-- Start / Title Screen -->
+    <div id="title-screen">
+      <div class="subtitle-tag">A Cinematic Sci-Fi Puzzle Odyssey</div>
+      <h1 class="game-title">ECHOES OF NOVO</h1>
+      <p class="tagline">
+        Guide Lana and her loyal companion Mui across a lush alien world invaded by cold machines. Use stealth, physics, and unspoken trust to restore harmony.
+      </p>
+      <button id="play-btn">PLAY</button>
+      <div class="controls-legend">
+        <span><span class="key-badge">A/D</span> Move</span>
+        <span><span class="key-badge">W / Space</span> Jump & Mantle</span>
+        <span><span class="key-badge">S</span> Sneak in Grass</span>
+        <span><span class="key-badge">E</span> Push / Interact</span>
+        <span><span class="key-badge">F / Click</span> Command Mui</span>
+        <span><span class="key-badge">R</span> Recall Mui</span>
+      </div>
+    </div>
+
+    <!-- Finale Screen -->
+    <div id="victory-screen">
+      <div class="subtitle-tag">HARMONY RESTORED</div>
+      <h2 class="game-title" style="font-size: clamp(2rem, 5vw, 3.8rem);">THE SILENT DAWN</h2>
+      <p class="tagline">
+        The Monolith Harvester lies dormant. Beneath twin moons, Lana and Mui look out over a healing world.
+      </p>
+      <button id="replay-all-btn" style="padding: 14px 38px; border-radius: 999px; border: none; background: linear-gradient(135deg, #38bdf8, #0284c7); color: #fff; font-family: 'Cinzel', serif; font-weight: 700; letter-spacing: 0.16em; cursor: pointer;">
+        PLAY AGAIN
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * ECHOES OF NOVO — 2.5D CINEMATIC PUZZLE-PLATFORMER ENGINE
+     * Architecture:
+     *  1. Procedural Web Audio API Sound Engine (Ambient wind, piano chords, footsteps, Mui chirps, mech hums, alarms)
+     *  2. Custom 2D Kinematics, Verlet Rope Physics, Buoyancy & Rigid-Body Push/Pull
+     *  3. Multi-Layer Painterly Parallax Renderer (Studio Ghibli-inspired alien vistas)
+     *  4. Lana & Mui Procedural Skeletal Animation & Autonomous Companion AI
+     *  5. Enemy Patrol AI (Spider-Mechs & Drone Scanners) with Dynamic Vision Cones
+     *  6. 5 Complete Seamless Puzzle Chapters
+     * ============================================================================
+     */
+
+    (() => {
+      'use strict';
+
+      // -------------------------------------------------------------------------
+      // 1. PROCEDURAL WEB AUDIO ENGINE
+      // -------------------------------------------------------------------------
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.masterGain = null;
+          this.ambientInterval = null;
+          this.windNode = null;
+          this.initialized = false;
+        }
+
+        init() {
+          if (this.initialized) return;
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = 0.42;
+            this.masterGain.connect(this.ctx.destination);
+            this.initialized = true;
+            this.startAmbience();
+          } catch (e) {
+            console.warn('Web Audio unavailable:', e);
+          }
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.42, this.ctx.currentTime, 0.08);
+          }
+          return this.muted;
+        }
+
+        startAmbience() {
+          if (!this.ctx) return;
+          // Soft filtered pink/white noise wind
+          const bufferSize = this.ctx.sampleRate * 3;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.997 * b0 + white * 0.029;
+            b1 = 0.985 * b1 + white * 0.032;
+            b2 = 0.950 * b2 + white * 0.048;
+            data[i] = (b0 + b1 + b2) * 0.18;
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+          noise.loop = true;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 340;
+          filter.Q.value = 1.4;
+
+          const windGain = this.ctx.createGain();
+          windGain.gain.value = 0.16;
+
+          noise.connect(filter);
+          filter.connect(windGain);
+          windGain.connect(this.masterGain);
+          noise.start();
+          this.windNode = noise;
+
+          // Atmospheric Ghibli-style pentatonic/lydian ambient piano chords
+          const chords = [
+            [261.63, 329.63, 392.00, 493.88], // Cmaj7
+            [220.00, 261.63, 329.63, 392.00], // Am7
+            [174.61, 220.00, 261.63, 329.63], // Fmaj7
+            [196.00, 246.94, 293.66, 392.00]  // G6
+          ];
+          let step = 0;
+          this.ambientInterval = setInterval(() => {
+            if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+            const chord = chords[step % chords.length];
+            step++;
+            chord.forEach((freq, idx) => {
+              setTimeout(() => this.playPadNote(freq, 3.6, 0.045), idx * 140);
+            });
+            // Occasional distant alien bird chime
+            if (Math.random() < 0.55) {
+              setTimeout(() => this.playBirdChirp(), 1400 + Math.random() * 1800);
+            }
+          }, 5600);
+        }
+
+        playPadNote(freq, dur = 3.0, vol = 0.05) {
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.5);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + dur + 0.05);
+        }
+
+        playBirdChirp() {
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          const base = 1350 + Math.random() * 600;
+          osc.frequency.setValueAtTime(base, now);
+          osc.frequency.exponentialRampToValueAtTime(base * 1.32, now + 0.09);
+          osc.frequency.exponentialRampToValueAtTime(base * 0.92, now + 0.22);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.03, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        }
+
+        playFootstep(surface = 'grass') {
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          if (surface === 'stone') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(175 + Math.random() * 35, now);
+            osc.frequency.exponentialRampToValueAtTime(65, now + 0.065);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          } else {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(115 + Math.random() * 25, now);
+            osc.frequency.exponentialRampToValueAtTime(48, now + 0.08);
+            gain.gain.setValueAtTime(0.055, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+          }
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        }
+
+        playJump() {
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(420, now + 0.16);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        }
+
+        playMuiChirp(happy = true) {
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          if (happy) {
+            osc.frequency.setValueAtTime(620, now);
+            osc.frequency.exponentialRampToValueAtTime(980, now + 0.09);
+            osc.frequency.exponentialRampToValueAtTime(1180, now + 0.19);
+          } else {
+            // Whimper near water
+            osc.frequency.setValueAtTime(720, now);
+            osc.frequency.exponentialRampToValueAtTime(440, now + 0.25);
+          }
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.11, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.27);
+        }
+
+        playHypnosisPulse() {
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          [440, 554.37, 659.25].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.04);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.5, now + 0.55);
+            gain.gain.setValueAtTime(0.06, now + i * 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(now + i * 0.04);
+            osc.stop(now + 0.62);
+          });
+        }
+
+        playMechStep() {
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(78, now);
+          osc.frequency.exponentialRampToValueAtTime(34, now + 0.14);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        }
+
+        playAlertAlarm() {
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.linearRampToValueAtTime(580, now + 0.18);
+          osc.frequency.linearRampToValueAtTime(290, now + 0.36);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        }
+
+        playLaserZap() {
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(920, now);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.25);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.27);
+        }
+
+        playMechanism() {
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.linearRampToValueAtTime(210, now + 0.22);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      // -------------------------------------------------------------------------
+      // 2. CANVAS SETUP & INPUT CONTROLLER
+      // -------------------------------------------------------------------------
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      let viewW = 1280;
+      let viewH = 720;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(rect.width * dpr);
+        canvas.height = Math.floor(rect.height * dpr);
+        viewW = rect.width;
+        viewH = rect.height;
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      const Input = {
+        left: false,
+        right: false,
+        up: false,
+        down: false,
+        interact: false,
+        jumpPressedBuffer: 0,
+        keysDown: new Set()
+      };
+
+      window.addEventListener('keydown', (e) => {
+        const code = e.code;
+        if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+          e.preventDefault();
+        }
+        if (Input.keysDown.has(code)) return;
+        Input.keysDown.add(code);
+
+        if (code === 'KeyA' || code === 'ArrowLeft') Input.left = true;
+        if (code === 'KeyD' || code === 'ArrowRight') Input.right = true;
+        if (code === 'KeyW' || code === 'ArrowUp' || code === 'Space') {
+          Input.up = true;
+          Input.jumpPressedBuffer = 0.14; // 140ms jump buffer
+        }
+        if (code === 'KeyS' || code === 'ArrowDown') Input.down = true;
+        if (code === 'KeyE' || code === 'ShiftLeft' || code === 'ShiftRight') Input.interact = true;
+
+        if (code === 'KeyF') {
+          if (game.started && !game.fadeAlpha) game.commandMuiContext();
+        }
+        if (code === 'KeyR') {
+          if (game.started && !game.fadeAlpha) game.recallMui();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const code = e.code;
+        Input.keysDown.delete(code);
+        if (code === 'KeyA' || code === 'ArrowLeft') Input.left = false;
+        if (code === 'KeyD' || code === 'ArrowRight') Input.right = false;
+        if (code === 'KeyW' || code === 'ArrowUp' || code === 'Space') Input.up = false;
+        if (code === 'KeyS' || code === 'ArrowDown') Input.down = false;
+        if (code === 'KeyE' || code === 'ShiftLeft' || code === 'ShiftRight') Input.interact = false;
+      });
+
+      // Mouse / Tap directly in world to command Mui
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!game.started || game.fadeAlpha > 0.2) return;
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const worldPos = game.screenToWorld(sx, sy);
+        game.commandMuiAtPoint(worldPos.x, worldPos.y);
+      });
+
+      // Touch Controls Wiring
+      function bindTouchButton(id, onDown, onUp) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          el.classList.add('pressed');
+          onDown();
+        }, { passive: false });
+        el.addEventListener('touchend', (e) => {
+          e.preventDefault();
+          el.classList.remove('pressed');
+          if (onUp) onUp();
+        }, { passive: false });
+        el.addEventListener('touchcancel', () => {
+          el.classList.remove('pressed');
+          if (onUp) onUp();
+        });
+      }
+
+      bindTouchButton('t-left', () => Input.left = true, () => Input.left = false);
+      bindTouchButton('t-right', () => Input.right = true, () => Input.right = false);
+      bindTouchButton('t-crouch', () => Input.down = true, () => Input.down = false);
+      bindTouchButton('t-grab', () => Input.interact = true, () => Input.interact = false);
+      bindTouchButton('t-jump', () => {
+        Input.up = true;
+        Input.jumpPressedBuffer = 0.14;
+      }, () => Input.up = false);
+      bindTouchButton('t-mui', () => game.commandMuiContext(), null);
+      bindTouchButton('t-recall', () => game.recallMui(), null);
+
+      // -------------------------------------------------------------------------
+      // 3. MATH & PHYSICS HELPERS
+      // -------------------------------------------------------------------------
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+
+      function aabbOverlap(a, b) {
+        return (
+          a.x < b.x + b.w &&
+          a.x + a.w > b.x &&
+          a.y < b.y + b.h &&
+          a.y + a.h > b.y
+        );
+      }
+
+      // -------------------------------------------------------------------------
+      // 4. VERLET ROPE / VINE ENTITY (Cuttable by Mui!)
+      // -------------------------------------------------------------------------
+      class CuttableRope {
+        constructor(x, y, length, targetId, label = 'Cut Vine') {
+          this.anchorX = x;
+          this.anchorY = y;
+          this.length = length;
+          this.targetId = targetId; // ID of bridge/weight/gate released when cut
+          this.label = label;
+          this.cut = false;
+          this.swayPhase = Math.random() * Math.PI * 2;
+          this.segments = 8;
+          this.points = [];
+          for (let i = 0; i <= this.segments; i++) {
+            this.points.push({
+              x: x,
+              y: y + (length / this.segments) * i,
+              oldX: x,
+              oldY: y + (length / this.segments) * i
+            });
+          }
+        }
+
+        update(dt, time) {
+          this.swayPhase += dt * 2.1;
+          const windOffset = Math.sin(this.swayPhase) * 6;
+          if (!this.cut) {
+            this.points[0].x = this.anchorX;
+            this.points[0].y = this.anchorY;
+            for (let i = 1; i <= this.segments; i++) {
+              const p = this.points[i];
+              const vx = (p.x - p.oldX) * 0.92;
+              const vy = (p.y - p.oldY) * 0.92;
+              p.oldX = p.x;
+              p.oldY = p.y;
+              p.x += vx + windOffset * dt * (i / this.segments);
+              p.y += vy + 320 * dt * dt;
+            }
+            const segLen = this.length / this.segments;
+            for (let iter = 0; iter < 4; iter++) {
+              this.points[0].x = this.anchorX;
+              this.points[0].y = this.anchorY;
+              for (let i = 0; i < this.segments; i++) {
+                const p1 = this.points[i];
+                const p2 = this.points[i + 1];
+                const dx = p2.x - p1.x;
+                const dy = p2.y - p1.y;
+                const d = Math.hypot(dx, dy) || 0.001;
+                const diff = (segLen - d) / d;
+                if (i === 0) {
+                  p2.x += dx * diff;
+                  p2.y += dy * diff;
+                } else {
+                  p1.x -= dx * diff * 0.5;
+                  p1.y -= dy * diff * 0.5;
+                  p2.x += dx * diff * 0.5;
+                  p2.y += dy * diff * 0.5;
+                }
+              }
+            }
+          } else {
+            // Fall away after cut
+            for (let i = 1; i <= this.segments; i++) {
+              this.points[i].y += 280 * dt;
+              this.points[i].x += Math.sin(time * 6 + i) * 18 * dt;
+            }
+          }
+        }
+
+        draw(ctx) {
+          ctx.save();
+          ctx.strokeStyle = this.cut ? 'rgba(134, 239, 172, 0.45)' : '#4ade80';
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(this.points[0].x, this.points[0].y);
+          for (let i = 1; i <= this.segments; i++) {
+            ctx.lineTo(this.points[i].x, this.points[i].y);
+          }
+          ctx.stroke();
+
+          // Glowing bioluminescent knot where Mui chews
+          if (!this.cut) {
+            const mid = this.points[Math.floor(this.segments * 0.65)];
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(mid.x, mid.y, 5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      // -------------------------------------------------------------------------
+      // 5. ENEMY ENTITIES: ALIEN SPIDER-MECH & FLYING SCANNER DRONE
+      // -------------------------------------------------------------------------
+      class SpiderMech {
+        constructor(x, y, minX, maxX) {
+          this.x = x;
+          this.y = y;
+          this.w = 68;
+          this.h = 56;
+          this.minX = minX;
+          this.maxX = maxX;
+          this.dir = 1;
+          this.speed = 68;
+          this.state = 'PATROL'; // PATROL | SUSPICIOUS | ALERT
+          this.alertTimer = 0;
+          this.suspiciousTimer = 0;
+          this.stepCycle = 0;
+          this.lastStepSound = 0;
+          this.laserCharge = 0;
+          this.firingLaser = false;
+          this.targetPos = null;
+          this.hypnotizedTimer = 0;
+        }
+
+        update(dt, lana, mui, solids) {
+          if (this.hypnotizedTimer > 0) {
+            this.hypnotizedTimer -= dt;
+            this.state = 'PATROL';
+            this.alertTimer = 0;
+            this.firingLaser = false;
+            return;
+          }
+
+          const eyeX = this.x + this.w * 0.5 + this.dir * 22;
+          const eyeY = this.y + 18;
+          const coneRange = 290;
+          const coneHalfAngle = 0.28; // radians
+
+          // Check visibility of Lana and Mui
+          let spottedTarget = null;
+          const candidates = [
+            { entity: lana, hidden: lana.isHidden, cx: lana.x + lana.w * 0.5, cy: lana.y + lana.h * 0.45 },
+            { entity: mui, hidden: mui.isHidden || mui.inTunnel, cx: mui.x + mui.w * 0.5, cy: mui.y + mui.h * 0.5 }
+          ];
+
+          for (const c of candidates) {
+            const dx = c.cx - eyeX;
+            const dy = c.cy - eyeY;
+            const d = Math.hypot(dx, dy);
+            if (d < coneRange) {
+              const angleToTarget = Math.atan2(dy, dx);
+              const facingAngle = this.dir === 1 ? 0 : Math.PI;
+              let diff = Math.abs(angleToTarget - facingAngle);
+              if (diff > Math.PI) diff = Math.PI * 2 - diff;
+
+              // Even if hidden in grass, direct close sweep spots target
+              const effectiveRange = c.hidden ? coneRange * 0.46 : coneRange;
+              if (d < effectiveRange && diff < coneHalfAngle) {
+                // Check line-of-sight blocked by tall solid obstacles
+                if (!this.lineBlocked(eyeX, eyeY, c.cx, c.cy, solids)) {
+                  spottedTarget = { x: c.cx, y: c.cy };
+                  break;
+                }
+              }
+            }
+          }
+
+          if (spottedTarget) {
+            this.targetPos = spottedTarget;
+            if (this.state !== 'ALERT') {
+              this.state = 'ALERT';
+              sound.playAlertAlarm();
+              game.addCameraShake(6);
+            }
+            this.alertTimer += dt;
+            this.laserCharge = clamp(this.alertTimer / 1.15, 0, 1);
+
+            if (this.alertTimer >= 1.15 && !this.firingLaser) {
+              this.firingLaser = true;
+              sound.playLaserZap();
+              game.addCameraShake(14);
+              game.triggerRespawn();
+            }
+          } else {
+            if (this.state === 'ALERT') {
+              this.state = 'SUSPICIOUS';
+              this.suspiciousTimer = 1.6;
+              this.alertTimer = 0;
+              this.laserCharge = 0;
+              this.firingLaser = false;
+            }
+          }
+
+          if (this.state === 'PATROL') {
+            this.x += this.dir * this.speed * dt;
+            this.stepCycle += dt * 7;
+            if (Math.floor(this.stepCycle / Math.PI) !== this.lastStepSound) {
+              this.lastStepSound = Math.floor(this.stepCycle / Math.PI);
+              if (Math.abs(this.x - lana.x) < 620) {
+                sound.playMechStep();
+                game.addCameraShake(1.6);
+              }
+            }
+            if (this.x >= this.maxX) {
+              this.x = this.maxX;
+              this.dir = -1;
+            } else if (this.x <= this.minX) {
+              this.x = this.minX;
+              this.dir = 1;
+            }
+          } else if (this.state === 'SUSPICIOUS') {
+            this.suspiciousTimer -= dt;
+            if (this.suspiciousTimer <= 0) {
+              this.state = 'PATROL';
+            }
+          }
+        }
+
+        lineBlocked(x1, y1, x2, y2, solids) {
+          const steps = 10;
+          for (let i = 1; i < steps; i++) {
+            const t = i / steps;
+            const px = lerp(x1, x2, t);
+            const py = lerp(y1, y2, t);
+            for (const s of solids) {
+              if (s.blocksVision && px > s.x && px < s.x + s.w && py > s.y && py < s.y + s.h) {
+                return true;
+              }
+            }
+          }
+          return false;
+        }
+
+        draw(ctx, time) {
+          ctx.save();
+          const cx = this.x + this.w * 0.5;
+          const bob = Math.sin(this.stepCycle * 2) * 2.5;
+          const eyeX = cx + this.dir * 22;
+          const eyeY = this.y + 18 + bob;
+
+          // 1. Vision Cone Spotlight
+          if (this.hypnotizedTimer <= 0) {
+            const coneLen = 290;
+            const spread = 85;
+            const tipX = eyeX + this.dir * coneLen;
+            const grad = ctx.createLinearGradient(eyeX, eyeY, tipX, eyeY);
+            if (this.state === 'ALERT') {
+              grad.addColorStop(0, 'rgba(244, 63, 94, 0.55)');
+              grad.addColorStop(1, 'rgba(244, 63, 94, 0.0)');
+            } else if (this.state === 'SUSPICIOUS') {
+              grad.addColorStop(0, 'rgba(251, 146, 60, 0.42)');
+              grad.addColorStop(1, 'rgba(251, 146, 60, 0.0)');
+            } else {
+              grad.addColorStop(0, 'rgba(250, 204, 21, 0.30)');
+              grad.addColorStop(1, 'rgba(250, 204, 21, 0.0)');
+            }
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(eyeX, eyeY);
+            ctx.lineTo(tipX, eyeY - spread);
+            ctx.lineTo(tipX, eyeY + spread);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // 2. Articulated Mechanical Spider Legs
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 4.5;
+          ctx.lineCap = 'round';
+          for (let i = 0; i < 4; i++) {
+            const legOffset = (i - 1.5) * 14;
+            const phase = this.stepCycle + i * 1.4;
+            const footX = cx + legOffset * 1.4 + Math.cos(phase) * 10;
+            const footY = this.y + this.h;
+            const kneeX = cx + legOffset * 1.2;
+            const kneeY = this.y + 24 + Math.sin(phase) * 6;
+
+            ctx.beginPath();
+            ctx.moveTo(cx + legOffset * 0.5, this.y + 24 + bob);
+            ctx.lineTo(kneeX, kneeY);
+            ctx.lineTo(footX, footY);
+            ctx.stroke();
+          }
+
+          // 3. Dark Metallic Carapace Body
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(cx, this.y + 20 + bob, 32, 16, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Glowing Scanner Eye
+          ctx.fillStyle = this.hypnotizedTimer > 0
+            ? '#38bdf8'
+            : this.state === 'ALERT'
+              ? '#ff1e56'
+              : '#fb923c';
+          ctx.shadowColor = ctx.fillStyle;
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(eyeX, eyeY, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          // Laser Beam when firing
+          if (this.firingLaser && this.targetPos) {
+            ctx.strokeStyle = '#ff1e56';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(eyeX, eyeY);
+            ctx.lineTo(this.targetPos.x, this.targetPos.y);
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      class ScannerDrone {
+        constructor(x, y, sweepWidth, speed = 1.4) {
+          this.baseX = x;
+          this.baseY = y;
+          this.x = x;
+          this.y = y;
+          this.sweepWidth = sweepWidth;
+          this.speed = speed;
+          this.phase = Math.random() * Math.PI * 2;
+          this.beamHeight = 230;
+          this.alertLevel = 0;
+        }
+
+        update(dt, lana, mui) {
+          this.phase += dt * this.speed;
+          this.x = this.baseX + Math.sin(this.phase) * this.sweepWidth;
+          this.y = this.baseY + Math.cos(this.phase * 2.2) * 10;
+
+          // Vertical downward laser scanner grid
+          const beamHalfW = 24;
+          const lanaInBeam =
+            !lana.isHidden &&
+            Math.abs((lana.x + lana.w * 0.5) - this.x) < beamHalfW &&
+            lana.y > this.y &&
+            lana.y < this.y + this.beamHeight;
+
+          const muiInBeam =
+            !mui.isHidden &&
+            !mui.inTunnel &&
+            Math.abs((mui.x + mui.w * 0.5) - this.x) < beamHalfW &&
+            mui.y > this.y &&
+            mui.y < this.y + this.beamHeight;
+
+          if (lanaInBeam || muiInBeam) {
+            this.alertLevel += dt * 2.4;
+            if (this.alertLevel >= 0.45) {
+              sound.playLaserZap();
+              game.addCameraShake(12);
+              game.triggerRespawn();
+              this.alertLevel = 0;
+            }
+          } else {
+            this.alertLevel = Math.max(0, this.alertLevel - dt * 2);
+          }
+        }
+
+        draw(ctx) {
+          ctx.save();
+          // Vertical Scanner Grid Beam
+          const grad = ctx.createLinearGradient(this.x, this.y, this.x, this.y + this.beamHeight);
+          if (this.alertLevel > 0.05) {
+            grad.addColorStop(0, 'rgba(244, 63, 94, 0.65)');
+            grad.addColorStop(1, 'rgba(244, 63, 94, 0.05)');
+          } else {
+            grad.addColorStop(0, 'rgba(251, 146, 60, 0.36)');
+            grad.addColorStop(1, 'rgba(251, 146, 60, 0.02)');
+          }
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(this.x - 8, this.y + 8);
+          ctx.lineTo(this.x + 8, this.y + 8);
+          ctx.lineTo(this.x + 28, this.y + this.beamHeight);
+          ctx.lineTo(this.x - 28, this.y + this.beamHeight);
+          ctx.closePath();
+          ctx.fill();
+
+          // Drone Hull
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(this.x, this.y, 24, 10, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Glowing Eye
+          ctx.fillStyle = this.alertLevel > 0.05 ? '#ff1e56' : '#fb923c';
+          ctx.beginPath();
+          ctx.arc(this.x, this.y + 4, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // -------------------------------------------------------------------------
+      // 6. COMPANION CREATURE: MUI (Autonomous AI + Context Abilities)
+      // -------------------------------------------------------------------------
+      class CompanionMui {
+        constructor(x, y) {
+          this.x = x;
+          this.y = y;
+          this.w = 24;
+          this.h = 18;
+          this.vx = 0;
+          this.vy = 0;
+          this.facing = 1;
+          this.grounded = false;
+          this.mode = 'FOLLOW'; // FOLLOW | STAY | ACTION | CAGED
+          this.targetX = x;
+          this.targetY = y;
+          this.actionTarget = null;
+          this.isHidden = false;
+          this.inTunnel = false;
+          this.animTime = 0;
+          this.pulseWave = 0;
+          this.whimperCooldown = 0;
+        }
+
+        update(dt, lana, level) {
+          this.animTime += dt;
+          if (this.pulseWave > 0) this.pulseWave = Math.max(0, this.pulseWave - dt * 1.8);
+          if (this.whimperCooldown > 0) this.whimperCooldown -= dt;
+
+          if (this.mode === 'CAGED') {
+            this.vy += 1200 * dt;
+            this.y += this.vy * dt;
+            this.resolveCollisions(level.solids);
+            return;
+          }
+
+          // Check stealth in tall grass
+          this.isHidden = false;
+          for (const g of level.tallGrass) {
+            if (aabbOverlap(this, g)) {
+              this.isHidden = true;
+              break;
+            }
+          }
+
+          let desiredX = this.x;
+          let moveSpeed = 245;
+
+          if (this.mode === 'FOLLOW') {
+            desiredX = lana.x + (lana.facing === 1 ? -34 : 34);
+            // Rubber-band teleport if stuck far behind on safe ground
+            if (Math.abs(lana.x - this.x) > 560 && lana.grounded && !this.nearWater(lana.x, level.waters)) {
+              this.x = lana.x - lana.facing * 28;
+              this.y = lana.y;
+            }
+          } else if (this.mode === 'STAY') {
+            desiredX = this.targetX;
+            moveSpeed = 190;
+          } else if (this.mode === 'ACTION' && this.actionTarget) {
+            desiredX = this.actionTarget.x;
+            moveSpeed = 270;
+
+            // Execute action when close
+            const d = Math.hypot((this.x + this.w * 0.5) - this.actionTarget.x, (this.y + this.h * 0.5) - this.actionTarget.y);
+            if (d < 34) {
+              if (this.actionTarget.type === 'ROPE') {
+                const rope = this.actionTarget.ref;
+                if (!rope.cut) {
+                  rope.cut = true;
+                  sound.playMuiChirp(true);
+                  sound.playMechanism();
+                  level.activateTarget(rope.targetId);
+                }
+                this.mode = 'FOLLOW';
+                this.actionTarget = null;
+              } else if (this.actionTarget.type === 'VENT') {
+                const vent = this.actionTarget.ref;
+                this.inTunnel = true;
+                this.x = vent.exitX;
+                this.y = vent.exitY;
+                setTimeout(() => {
+                  this.inTunnel = false;
+                  sound.playMuiChirp(true);
+                }, 420);
+                this.mode = 'STAY';
+                this.targetX = vent.exitX;
+                this.actionTarget = null;
+              } else if (this.actionTarget.type === 'HYPNOSIS') {
+                this.pulseWave = 1.0;
+                sound.playHypnosisPulse();
+                if (this.actionTarget.ref) {
+                  this.actionTarget.ref.hypnotizedTimer = 6.5;
+                  this.actionTarget.ref.disabled = true;
+                }
+                this.mode = 'STAY';
+                this.targetX = this.x;
+                this.actionTarget = null;
+              }
+            }
+          }
+
+          const dx = desiredX - (this.x + this.w * 0.5);
+          if (Math.abs(dx) > 8) {
+            const stepDir = Math.sign(dx);
+            const nextX = this.x + stepDir * moveSpeed * dt;
+
+            // WATER WEAKNESS: Mui refuses to step into deep water unless supported by a floating log/raft!
+            if (this.wouldEnterDeepWater(nextX, this.y, level.waters, level.boxes)) {
+              this.vx = 0;
+              this.facing = stepDir;
+              if (this.whimperCooldown <= 0 && this.mode === 'FOLLOW') {
+                sound.playMuiChirp(false);
+                this.whimperCooldown = 3.2;
+              }
+            } else {
+              this.vx = stepDir * moveSpeed;
+              this.facing = stepDir;
+            }
+          } else {
+            this.vx *= 0.72;
+          }
+
+          // Autonomous jump over ledges or up to high action targets
+          if (this.grounded) {
+            const obstacleAhead = this.hasWallAhead(level.solids);
+            const needHighJump =
+              (this.mode === 'ACTION' && this.actionTarget && this.actionTarget.y < this.y - 25 && Math.abs(dx) < 110) ||
+              (this.mode === 'FOLLOW' && lana.y < this.y - 45 && Math.abs(dx) < 120);
+            if (obstacleAhead || needHighJump) {
+              this.vy = -520;
+              this.grounded = false;
+            }
+          }
+
+          this.vy += 1250 * dt;
+          this.x += this.vx * dt;
+          this.resolveCollisionsX(level.solids, level.boxes);
+
+          this.y += this.vy * dt;
+          this.grounded = false;
+          this.resolveCollisionsY(level.solids, level.boxes);
+        }
+
+        nearWater(px, waters) {
+          for (const w of waters) {
+            if (px > w.x - 20 && px < w.x + w.w + 20) return true;
+          }
+          return false;
+        }
+
+        wouldEnterDeepWater(nextX, y, waters, boxes) {
+          const footY = y + this.h + 4;
+          const centerX = nextX + this.w * 0.5;
+          for (const w of waters) {
+            if (centerX > w.x + 6 && centerX < w.x + w.w - 6 && footY >= w.y) {
+              // Check if a floating log/raft is beneath Mui
+              for (const b of boxes) {
+                if (b.buoyant && centerX > b.x - 4 && centerX < b.x + b.w + 4) {
+                  return false;
+                }
+              }
+              return true;
+            }
+          }
+          return false;
+        }
+
+        hasWallAhead(solids) {
+          const probe = {
+            x: this.facing === 1 ? this.x + this.w : this.x - 14,
+            y: this.y - 6,
+            w: 14,
+            h: this.h
+          };
+          for (const s of solids) {
+            if (!s.open && aabbOverlap(probe, s)) return true;
+          }
+          return false;
+        }
+
+        resolveCollisions(solids) {
+          for (const s of solids) {
+            if (!s.open && aabbOverlap(this, s)) {
+              this.y = s.y - this.h;
+              this.vy = 0;
+              this.grounded = true;
+            }
+          }
+        }
+
+        resolveCollisionsX(solids, boxes) {
+          for (const s of solids) {
+            if (!s.open && aabbOverlap(this, s)) {
+              if (this.vx > 0) this.x = s.x - this.w;
+              else if (this.vx < 0) this.x = s.x + s.w;
+              this.vx = 0;
+            }
+          }
+          for (const b of boxes) {
+            if (!b.buoyant && aabbOverlap(this, b)) {
+              if (this.vx > 0) this.x = b.x - this.w;
+              else if (this.vx < 0) this.x = b.x + b.w;
+            }
+          }
+        }
+
+        resolveCollisionsY(solids, boxes) {
+          for (const s of solids) {
+            if (!s.open && aabbOverlap(this, s)) {
+              if (this.vy > 0) {
+                this.y = s.y - this.h;
+                this.vy = 0;
+                this.grounded = true;
+              } else if (this.vy < 0) {
+                this.y = s.y + s.h;
+                this.vy = 0;
+              }
+            }
+          }
+          for (const b of boxes) {
+            if (aabbOverlap(this, b) && this.vy >= 0 && this.y + this.h <= b.y + 18) {
+              this.y = b.y - this.h;
+              this.vy = 0;
+              this.grounded = true;
+              this.x += b.vx * 0.016;
+            }
+          }
+        }
+
+        draw(ctx) {
+          if (this.inTunnel) return;
+          ctx.save();
+          const cx = this.x + this.w * 0.5;
+          const cy = this.y + this.h * 0.5;
+
+          // Telepathic Hypnosis Wave
+          if (this.pulseWave > 0) {
+            const radius = (1 - this.pulseWave) * 140 + 20;
+            ctx.strokeStyle = `rgba(56, 189, 248, ${this.pulseWave * 0.85})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // Stay Marker Ring on Ground
+          if (this.mode === 'STAY') {
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(cx, this.y + this.h + 2, 14, 4, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          ctx.translate(cx, cy);
+          ctx.scale(this.facing, 1);
+
+          const trot = Math.abs(this.vx) > 15 ? Math.sin(this.animTime * 22) * 2.5 : 0;
+
+          // Expressive Swishing Tail
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 3.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-9, 2);
+          ctx.quadraticCurveTo(-18, -8 + Math.sin(this.animTime * 6) * 4, -22, -2);
+          ctx.stroke();
+
+          // Sleek Cat-Like Body
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.ellipse(0, 2 + trot * 0.4, 11, 6.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Head & Tall Pointed Ears
+          ctx.beginPath();
+          ctx.arc(8, -3 + trot * 0.5, 6, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Ears
+          ctx.beginPath();
+          ctx.moveTo(5, -7);
+          ctx.lineTo(4, -15);
+          ctx.lineTo(9, -8);
+          ctx.moveTo(9, -7);
+          ctx.lineTo(11, -15);
+          ctx.lineTo(13, -7);
+          ctx.fill();
+
+          // Glowing Bioluminescent Markings & Eyes
+          ctx.fillStyle = '#38bdf8';
+          ctx.shadowColor = '#38bdf8';
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.arc(10.5, -3.5 + trot * 0.5, 1.8, 0, Math.PI * 2);
+          ctx.arc(-2, 0, 1.5, 0, Math.PI * 2);
+          ctx.arc(2, 0, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          ctx.restore();
+        }
+      }
+
+      // -------------------------------------------------------------------------
+      // 7. PROTAGONIST: LANA (Fluid Procedural Animation & Kinematics)
+      // -------------------------------------------------------------------------
+      class ProtagonistLana {
+        constructor(x, y) {
+          this.x = x;
+          this.y = y;
+          this.w = 24;
+          this.h = 48;
+          this.standH = 48;
+          this.crouchH = 28;
+          this.vx = 0;
+          this.vy = 0;
+          this.facing = 1;
+          this.grounded = false;
+          this.coyoteTimer = 0;
+          this.crouching = false;
+          this.isHidden = false;
+          this.inWater = false;
+          this.grabbedBox = null;
+          this.gestureTimer = 0;
+          this.walkCycle = 0;
+          this.lastStepPhase = 0;
+          this.mantleTimer = 0;
+        }
+
+        update(dt, level) {
+          if (this.gestureTimer > 0) this.gestureTimer -= dt;
+          if (this.mantleTimer > 0) this.mantleTimer -= dt;
+
+          // Check water immersion
+          this.inWater = false;
+          for (const w of level.waters) {
+            if (
+              this.x + this.w > w.x &&
+              this.x < w.x + w.w &&
+              this.y + this.h > w.y + 12
+            ) {
+              this.inWater = true;
+              break;
+            }
+          }
+
+          // Crouch / Sneak handling
+          const wantCrouch = Input.down && this.grounded && !this.grabbedBox && !this.inWater;
+          if (wantCrouch && !this.crouching) {
+            this.crouching = true;
+            this.y += (this.standH - this.crouchH);
+            this.h = this.crouchH;
+          } else if (!wantCrouch && this.crouching) {
+            // Check headroom before standing up
+            const testBox = { x: this.x, y: this.y - (this.standH - this.crouchH), w: this.w, h: this.standH };
+            let blocked = false;
+            for (const s of level.solids) {
+              if (!s.open && aabbOverlap(testBox, s)) {
+                blocked = true;
+                break;
+              }
+            }
+            if (!blocked) {
+              this.y -= (this.standH - this.crouchH);
+              this.h = this.standH;
+              this.crouching = false;
+            }
+          }
+
+          // Stealth state check (crouching inside tall grass)
+          this.isHidden = false;
+          if (this.crouching) {
+            for (const g of level.tallGrass) {
+              if (aabbOverlap(this, g)) {
+                this.isHidden = true;
+                break;
+              }
+            }
+          }
+
+          // Grab / Push-Pull Crates or Floating Logs
+          if (Input.interact && this.grounded && !this.crouching) {
+            if (!this.grabbedBox) {
+              for (const b of level.boxes) {
+                const nearX = Math.abs((this.x + this.w * 0.5) - (b.x + b.w * 0.5)) < (this.w * 0.5 + b.w * 0.5 + 16);
+                const nearY = Math.abs((this.y + this.h) - (b.y + b.h)) < 24;
+                if (nearX && nearY) {
+                  this.grabbedBox = b;
+                  this.facing = b.x > this.x ? 1 : -1;
+                  break;
+                }
+              }
+            }
+          } else {
+            this.grabbedBox = null;
+          }
+
+          // Horizontal Movement
+          let moveInput = 0;
+          if (Input.left) moveInput -= 1;
+          if (Input.right) moveInput += 1;
+
+          let maxSpeed = 235;
+          if (this.crouching) maxSpeed = 105;
+          else if (this.grabbedBox) maxSpeed = 115;
+          else if (this.inWater) maxSpeed = 155;
+
+          if (moveInput !== 0) {
+            this.vx = lerp(this.vx, moveInput * maxSpeed, 14 * dt);
+            if (!this.grabbedBox) this.facing = moveInput;
+          } else {
+            this.vx = lerp(this.vx, 0, 16 * dt);
+          }
+
+          // Sync pushed/pulled box velocity
+          if (this.grabbedBox) {
+            this.grabbedBox.vx = this.vx;
+          }
+
+          // Coyote time & Jump Buffering
+          if (this.grounded || this.inWater) {
+            this.coyoteTimer = 0.11;
+          } else {
+            this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
+          }
+
+          if (Input.jumpPressedBuffer > 0) {
+            Input.jumpPressedBuffer = Math.max(0, Input.jumpPressedBuffer - dt);
+            if (this.coyoteTimer > 0 && !this.grabbedBox) {
+              this.vy = this.inWater ? -390 : -515;
+              this.grounded = false;
+              this.coyoteTimer = 0;
+              Input.jumpPressedBuffer = 0;
+              sound.playJump();
+            }
+          }
+
+          // Variable jump height (cut upward velocity if jump button released early)
+          if (!Input.up && this.vy < -180 && !this.inWater) {
+            this.vy += 1600 * dt;
+          }
+
+          // Gravity / Buoyancy in Water
+          if (this.inWater) {
+            this.vy += 420 * dt;
+            this.vy *= 0.92;
+          } else {
+            this.vy += 1320 * dt;
+          }
+
+          // Apply X motion & Collision + Ledge Mantle
+          this.x += this.vx * dt;
+          this.resolveHorizontal(level.solids, level.boxes);
+
+          // Apply Y motion & Collision
+          this.y += this.vy * dt;
+          const wasGrounded = this.grounded;
+          this.grounded = false;
+          this.resolveVertical(level.solids, level.boxes);
+
+          if (!wasGrounded && this.grounded) {
+            sound.playFootstep('grass');
+          }
+
+          // Footstep audio & walk cycle
+          if (this.grounded && Math.abs(this.vx) > 25) {
+            this.walkCycle += Math.abs(this.vx) * dt * 0.055;
+            const stepIdx = Math.floor(this.walkCycle / Math.PI);
+            if (stepIdx !== this.lastStepPhase) {
+              this.lastStepPhase = stepIdx;
+              sound.playFootstep(level.surfaceType || 'grass');
+            }
+          } else {
+            this.walkCycle = 0;
+          }
+        }
+
+        resolveHorizontal(solids, boxes) {
+          for (const s of solids) {
+            if (s.open) continue;
+            if (aabbOverlap(this, s)) {
+              // Automatic Ledge Mantle Check!
+              const ledgeTop = s.y;
+              const overlapTop = (this.y + this.h) - ledgeTop;
+              if (!this.grounded && overlapTop > 0 && overlapTop <= 22 && this.vy >= -120) {
+                this.y = ledgeTop - this.h;
+                this.vy = 0;
+                this.grounded = true;
+                this.mantleTimer = 0.25;
+                sound.playFootstep('stone');
+                return;
+              }
+
+              if (this.vx > 0) this.x = s.x - this.w;
+              else if (this.vx < 0) this.x = s.x + s.w;
+              this.vx = 0;
+            }
+          }
+
+          for (const b of boxes) {
+            if (b === this.grabbedBox) continue;
+            if (aabbOverlap(this, b)) {
+              if (this.vx > 0) {
+                this.x = b.x - this.w;
+                b.vx = this.vx * 0.65;
+              } else if (this.vx < 0) {
+                this.x = b.x + b.w;
+                b.vx = this.vx * 0.65;
+              }
+            }
+          }
+        }
+
+        resolveVertical(solids, boxes) {
+          for (const s of solids) {
+            if (s.open) continue;
+            if (aabbOverlap(this, s)) {
+              if (this.vy > 0) {
+                this.y = s.y - this.h;
+                this.vy = 0;
+                this.grounded = true;
+              } else if (this.vy < 0) {
+                this.y = s.y + s.h;
+                this.vy = 0;
+              }
+            }
+          }
+
+          for (const b of boxes) {
+            if (aabbOverlap(this, b)) {
+              if (this.vy > 0 && this.y + this.h - this.vy * 0.02 <= b.y + 14) {
+                this.y = b.y - this.h;
+                this.vy = 0;
+                this.grounded = true;
+                this.x += b.vx * 0.016; // Ride floating log!
+              } else if (this.vy < 0) {
+                this.y = b.y + b.h;
+                this.vy = 0;
+              }
+            }
+          }
+        }
+
+        draw(ctx, time) {
+          ctx.save();
+          const cx = this.x + this.w * 0.5;
+          const bottomY = this.y + this.h;
+
+          // Subtle Stealth Indicator Aura when hidden in grass
+          if (this.isHidden) {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+            ctx.beginPath();
+            ctx.ellipse(cx, bottomY - 12, 20, 14, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.translate(cx, bottomY);
+          ctx.scale(this.facing, 1);
+
+          const crouchOffset = this.crouching ? 16 : 0;
+          const stride = this.grounded ? Math.sin(this.walkCycle) * (this.crouching ? 5 : 9) : 6;
+          const breath = Math.sin(time * 3.2) * 1.2;
+
+          // Legs
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 4.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-2, -18 + crouchOffset * 0.5);
+          ctx.lineTo(-stride, 0);
+          ctx.moveTo(2, -18 + crouchOffset * 0.5);
+          ctx.lineTo(stride, 0);
+          ctx.stroke();
+
+          // Flowing Teal & Ochre Poncho / Tunic (Ghibli aesthetic)
+          ctx.fillStyle = '#0284c7';
+          ctx.beginPath();
+          ctx.moveTo(-10, -14 + crouchOffset * 0.4);
+          ctx.lineTo(-5, -35 + crouchOffset + breath);
+          ctx.lineTo(6, -35 + crouchOffset + breath);
+          ctx.lineTo(11, -14 + crouchOffset * 0.4);
+          ctx.closePath();
+          ctx.fill();
+
+          // Warm Golden Scarf
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-5, -34 + crouchOffset + breath);
+          ctx.lineTo(6, -34 + crouchOffset + breath);
+          // Trailing scarf tail
+          const scarfWave = Math.sin(time * 7 - this.vx * 0.02) * 3;
+          ctx.moveTo(-4, -34 + crouchOffset + breath);
+          ctx.quadraticCurveTo(-12, -31 + crouchOffset, -16, -27 + crouchOffset + scarfWave);
+          ctx.stroke();
+
+          // Arm (Reaching forward if pushing box or commanding Mui)
+          ctx.strokeStyle = '#fed7aa';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          if (this.grabbedBox || this.gestureTimer > 0) {
+            ctx.moveTo(3, -31 + crouchOffset);
+            ctx.lineTo(16, -29 + crouchOffset);
+          } else {
+            ctx.moveTo(1, -31 + crouchOffset);
+            ctx.lineTo(-stride * 0.7, -19 + crouchOffset * 0.5);
+          }
+          ctx.stroke();
+
+          // Head & Dark Ponytail Hair
+          const headY = -41 + crouchOffset + breath;
+          ctx.fillStyle = '#fed7aa';
+          ctx.beginPath();
+          ctx.arc(1, headY, 6.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Hair & Ponytail
+          ctx.fillStyle = '#1c1917';
+          ctx.beginPath();
+          ctx.arc(0, headY - 1, 6.6, Math.PI * 0.85, Math.PI * 2.15);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(-8, headY + 1 + scarfWave * 0.4, 5.5, 3, -0.3, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+        }
+      }
+
+      // -------------------------------------------------------------------------
+      // 8. LEVEL DEFINITIONS (5 COMPLETE PROGRESSIVE PUZZLE CHAPTERS)
+      // -------------------------------------------------------------------------
+      const CHAPTERS = [
+        {
+          id: 0,
+          roman: 'CHAPTER I',
+          shortTitle: 'I. GOLDEN FIELDS',
+          title: 'The Peaceful Village',
+          palette: {
+            skyTop: '#0c4a6e',
+            skyMid: '#38bdf8',
+            skyBottom: '#fef08a',
+            mountainFar: '#1e607a',
+            mountainMid: '#155e63',
+            groundTop: '#65a30d',
+            groundFill: '#1a2e22',
+            sunColor: '#fef9c3'
+          },
+          surfaceType: 'grass',
+          spawn: { x: 110, y: 420 },
+          muiSpawn: { x: 75, y: 440, caged: false },
+          goalX: 2320,
+          invasionShips: true,
+          solids: [
+            { x: -100, y: 500, w: 720, h: 300 },
+            // Gentle tutorial step & ledge-mantle ruin
+            { x: 620, y: 455, w: 220, h: 345 },
+            { x: 840, y: 395, w: 260, h: 405, blocksVision: true },
+            // Gap jump
+            { x: 1210, y: 440, w: 420, h: 360 },
+            // Ancient monolith archway & elevated terrace
+            { x: 1630, y: 375, w: 240, h: 425, blocksVision: true },
+            { x: 1870, y: 470, w: 680, h: 330 },
+            { x: 2480, y: 150, w: 120, h: 650 }
+          ],
+          tallGrass: [
+            { x: 240, y: 472, w: 190, h: 28 },
+            { x: 1320, y: 412, w: 210, h: 28 },
+            { x: 1960, y: 442, w: 240, h: 28 }
+          ],
+          waters: [],
+          boxes: [
+            { id: 'box1', x: 1480, y: 392, w: 46, h: 46, vx: 0, vy: 0, buoyant: false }
+          ],
+          ropes: [],
+          plates: [],
+          vents: [],
+          enemies: [],
+          drones: []
+        },
+        {
+          id: 1,
+          roman: 'CHAPTER II',
+          shortTitle: 'II. FOREST BOND',
+          title: 'Rescuing Mui & The Vine Bridge',
+          palette: {
+            skyTop: '#064e3b',
+            skyMid: '#0d9488',
+            skyBottom: '#a7f3d0',
+            mountainFar: '#115e59',
+            mountainMid: '#0f4c4c',
+            groundTop: '#16a34a',
+            groundFill: '#0f2922',
+            sunColor: '#ecfdf5'
+          },
+          surfaceType: 'grass',
+          spawn: { x: 100, y: 420 },
+          muiSpawn: { x: 565, y: 440, caged: true },
+          goalX: 2460,
+          solids: [
+            { x: -100, y: 500, w: 860, h: 300 },
+            // Cage energy barrier (opened by pressure plate next to it)
+            { id: 'cageDoor', x: 535, y: 400, w: 18, h: 100, isGate: true, open: false },
+            { x: 535, y: 382, w: 72, h: 18 },
+            // Chasm spanned by drop-bridge once Mui cuts the high vine
+            { id: 'vineBridge', x: 760, y: 500, w: 270, h: 24, isGate: true, open: true, invertedGate: true },
+            { x: 1030, y: 500, w: 540, h: 300 },
+            // High ledge for Mui to leap up and cut rope
+            { x: 680, y: 325, w: 140, h: 22 },
+            // Second puzzle: Pressure plate gate requiring Mui to "Stay" on plate
+            { x: 1570, y: 460, w: 980, h: 340 },
+            { id: 'forestGate', x: 1920, y: 320, w: 24, h: 140, isGate: true, open: false, blocksVision: true },
+            { x: 2560, y: 120, w: 120, h: 680 }
+          ],
+          tallGrass: [
+            { x: 180, y: 472, w: 170, h: 28 },
+            { x: 1120, y: 472, w: 220, h: 28 },
+            { x: 2050, y: 432, w: 240, h: 28 }
+          ],
+          waters: [
+            { x: 760, y: 525, w: 270, h: 275, lethal: true }
+          ],
+          boxes: [],
+          ropes: [
+            { x: 795, y: 160, length: 145, targetId: 'vineBridge', label: 'Send Mui to Cut Vine' }
+          ],
+          plates: [
+            { x: 435, y: 490, w: 56, h: 10, targetId: 'cageDoor', pressed: false },
+            { x: 1730, y: 450, w: 62, h: 10, targetId: 'forestGate', pressed: false }
+          ],
+          vents: [],
+          enemies: [],
+          drones: []
+        },
+        {
+          id: 2,
+          roman: 'CHAPTER III',
+          shortTitle: 'III. FLOODED RUINS',
+          title: 'The River Crossing',
+          palette: {
+            skyTop: '#1e3a5f',
+            skyMid: '#0284c7',
+            skyBottom: '#bae6fd',
+            mountainFar: '#1d4ed8',
+            mountainMid: '#1e40af',
+            groundTop: '#0d9488',
+            groundFill: '#111827',
+            sunColor: '#e0f2fe'
+          },
+          surfaceType: 'stone',
+          spawn: { x: 100, y: 410 },
+          muiSpawn: { x: 65, y: 430, caged: false },
+          goalX: 2520,
+          solids: [
+            { x: -100, y: 490, w: 580, h: 310 },
+            // Deep ancient canal where Mui refuses to swim
+            { x: 480, y: 575, w: 460, h: 225 },
+            { x: 940, y: 490, w: 520, h: 310 },
+            // Second flooded basin with scanning drone overhead
+            { x: 1460, y: 575, w: 420, h: 225 },
+            { x: 1880, y: 490, w: 740, h: 310 },
+            // Cover pillar between patrol drone sweeps
+            { x: 1180, y: 400, w: 70, h: 90, blocksVision: true },
+            { x: 2620, y: 120, w: 120, h: 680 }
+          ],
+          tallGrass: [
+            { x: 1020, y: 462, w: 140, h: 28 },
+            { x: 1960, y: 462, w: 210, h: 28 }
+          ],
+          waters: [
+            { x: 480, y: 502, w: 460, h: 75, lethal: false },
+            { x: 1460, y: 502, w: 420, h: 75, lethal: false }
+          ],
+          boxes: [
+            // Buoyant wooden logs that Lana pushes across water to ferry Mui!
+            { id: 'log1', x: 520, y: 476, w: 118, h: 30, vx: 0, vy: 0, buoyant: true, waterLevel: 502 },
+            { id: 'log2', x: 1500, y: 476, w: 124, h: 30, vx: 0, vy: 0, buoyant: true, waterLevel: 502 }
+          ],
+          ropes: [],
+          plates: [],
+          vents: [],
+          enemies: [],
+          drones: [
+            { x: 1220, y: 245, sweepWidth: 165, speed: 1.45 }
+          ]
+        },
+        {
+          id: 3,
+          roman: 'CHAPTER IV',
+          shortTitle: 'IV. SHADOW CANYON',
+          title: 'Hunters in the Tall Grass',
+          palette: {
+            skyTop: '#2e1065',
+            skyMid: '#be185d',
+            skyBottom: '#fdba74',
+            mountainFar: '#4c1d95',
+            mountainMid: '#3b0764',
+            groundTop: '#ca8a04',
+            groundFill: '#1c1917',
+            sunColor: '#fed7aa'
+          },
+          surfaceType: 'grass',
+          spawn: { x: 95, y: 410 },
+          muiSpawn: { x: 60, y: 430, caged: false },
+          goalX: 2680,
+          solids: [
+            { x: -100, y: 490, w: 2880, h: 310 },
+            // Cover boulders & elevated sniper ruins
+            { x: 430, y: 415, w: 68, h: 75, blocksVision: true },
+            { x: 1060, y: 405, w: 80, h: 85, blocksVision: true },
+            // Blast door controlled by pressure plate behind a vent
+            { x: 1620, y: 340, w: 220, h: 30 },
+            { id: 'canyonGate', x: 1840, y: 340, w: 26, h: 150, isGate: true, open: false, blocksVision: true },
+            { x: 2780, y: 120, w: 120, h: 680 }
+          ],
+          tallGrass: [
+            { x: 210, y: 462, w: 200, h: 28 },
+            { x: 540, y: 462, w: 280, h: 28 },
+            { x: 1170, y: 462, w: 260, h: 28 },
+            { x: 1960, y: 462, w: 260, h: 28 }
+          ],
+          waters: [],
+          boxes: [],
+          ropes: [],
+          plates: [
+            { x: 1710, y: 480, w: 64, h: 10, targetId: 'canyonGate', pressed: false }
+          ],
+          vents: [],
+          enemies: [
+            { x: 780, y: 434, minX: 550, maxX: 990 },
+            { x: 2250, y: 434, minX: 1980, maxX: 2520 }
+          ],
+          drones: [
+            { x: 1320, y: 245, sweepWidth: 150, speed: 1.55 }
+          ]
+        },
+        {
+          id: 4,
+          roman: 'CHAPTER V',
+          shortTitle: 'V. MONOLITH CORE',
+          title: 'Heart of the Harvester',
+          palette: {
+            skyTop: '#090d16',
+            skyMid: '#1e293b',
+            skyBottom: '#38bdf8',
+            mountainFar: '#0f172a',
+            mountainMid: '#1e293b',
+            groundTop: '#0284c7',
+            groundFill: '#060c14',
+            sunColor: '#7dd3fc'
+          },
+          surfaceType: 'stone',
+          spawn: { x: 95, y: 410 },
+          muiSpawn: { x: 60, y: 430, caged: false },
+          goalX: 2820,
+          isFinale: true,
+          solids: [
+            { x: -100, y: 490, w: 1050, h: 310 },
+            // Vent tunnel wall: only Mui can squeeze through the low floor vent!
+            { x: 860, y: 310, w: 36, h: 154, blocksVision: true },
+            { id: 'coreGate1', x: 924, y: 340, w: 26, h: 150, isGate: true, open: false, blocksVision: true },
+            { x: 950, y: 490, w: 680, h: 310 },
+            // Upper catwalk for Mui to cut the Harvester power tether
+            { x: 1180, y: 320, w: 180, h: 22 },
+            // Energy bridge activated by cutting power tether
+            { id: 'harvesterBridge', x: 1630, y: 490, w: 310, h: 24, isGate: true, open: true, invertedGate: true },
+            { x: 1940, y: 490, w: 980, h: 310 },
+            // Final core overload barrier
+            { id: 'finalCoreBarrier', x: 2540, y: 310, w: 28, h: 180, isGate: true, open: false, blocksVision: true },
+            { x: 2920, y: 100, w: 120, h: 700 }
+          ],
+          tallGrass: [
+            { x: 220, y: 462, w: 220, h: 28 },
+            { x: 2020, y: 462, w: 240, h: 28 }
+          ],
+          waters: [
+            { x: 1630, y: 520, w: 310, h: 280, lethal: true }
+          ],
+          boxes: [
+            { id: 'coreCrate', x: 1020, y: 442, w: 48, h: 48, vx: 0, vy: 0, buoyant: false }
+          ],
+          ropes: [
+            { x: 1320, y: 155, length: 145, targetId: 'harvesterBridge', label: 'Cut Harvester Tether' }
+          ],
+          plates: [
+            { x: 760, y: 480, w: 58, h: 10, targetId: 'coreGate1', pressed: false },
+            { x: 2430, y: 480, w: 64, h: 10, targetId: 'finalCoreBarrier', pressed: false }
+          ],
+          vents: [
+            { x: 840, y: 464, w: 80, h: 26, exitX: 765, exitY: 468 }
+          ],
+          enemies: [
+            { x: 560, y: 434, minX: 460, maxX: 720 },
+            { x: 2240, y: 434, minX: 2040, maxX: 2380 }
+          ],
+          drones: [
+            { x: 1470, y: 245, sweepWidth: 130, speed: 1.5 }
+          ]
+        }
+      ];
+
+      // -------------------------------------------------------------------------
+      // 9. MAIN GAME CONTROLLER & PARALLAX RENDERER
+      // -------------------------------------------------------------------------
+      class GameEngine {
+        constructor() {
+          this.started = false;
+          this.chapterIndex = 0;
+          this.level = null;
+          this.lana = null;
+          this.mui = null;
+          this.camera = { x: 0, y: 0, zoom: 1, shake: 0 };
+          this.time = 0;
+          this.fadeAlpha = 0;
+          this.respawning = false;
+          this.particles = [];
+          this.initParticles();
+          this.loadChapter(0, false);
+        }
+
+        initParticles() {
+          this.particles = [];
+          for (let i = 0; i < 65; i++) {
+            this.particles.push({
+              x: Math.random() * 3200,
+              y: Math.random() * 620,
+              r: 1.2 + Math.random() * 2.4,
+              speedX: 12 + Math.random() * 26,
+              speedY: -6 + Math.random() * 12,
+              phase: Math.random() * Math.PI * 2
+            });
+          }
+        }
+
+        loadChapter(index, showBanner = true) {
+          this.chapterIndex = clamp(index, 0, CHAPTERS.length - 1);
+          const raw = JSON.parse(JSON.stringify(CHAPTERS[this.chapterIndex]));
+
+          // Hydrate interactive instances
+          raw.ropes = raw.ropes.map((r) => new CuttableRope(r.x, r.y, r.length, r.targetId, r.label));
+          raw.enemies = raw.enemies.map((e) => new SpiderMech(e.x, e.y, e.minX, e.maxX));
+          raw.drones = raw.drones.map((d) => new ScannerDrone(d.x, d.y, d.sweepWidth, d.speed));
+
+          raw.activateTarget = (targetId) => {
+            for (const s of raw.solids) {
+              if (s.id === targetId) {
+                s.open = s.invertedGate ? false : true;
+              }
+            }
+          };
+
+          this.level = raw;
+          this.lana = new ProtagonistLana(raw.spawn.x, raw.spawn.y);
+          this.mui = new CompanionMui(raw.muiSpawn.x, raw.muiSpawn.y);
+          if (raw.muiSpawn.caged) this.mui.mode = 'CAGED';
+
+          this.camera.x = Math.max(0, this.lana.x - viewW * 0.35);
+          this.camera.y = 60;
+          this.camera.zoom = 1;
+
+          // Update HUD
+          document.getElementById('hud-chapter-label').textContent = raw.shortTitle;
+          this.renderChapterModal();
+
+          if (showBanner) {
+            const banner = document.getElementById('chapter-banner');
+            document.getElementById('banner-num').textContent = raw.roman;
+            document.getElementById('banner-name').textContent = raw.title;
+            banner.classList.add('show');
+            setTimeout(() => banner.classList.remove('show'), 2900);
+          }
+        }
+
+        renderChapterModal() {
+          const modal = document.getElementById('chapter-modal');
+          modal.innerHTML = '';
+          CHAPTERS.forEach((ch, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'chapter-item' + (idx === this.chapterIndex ? ' active' : '');
+            btn.innerHTML = `
+              <div>
+                <div style="font-size:0.68rem; opacity:0.7; letter-spacing:0.12em;">${ch.roman}</div>
+                <div style="font-weight:600; font-size:0.9rem;">${ch.title}</div>
+              </div>
+              <span style="font-size:0.8rem;">▶</span>
+            `;
+            btn.onclick = () => {
+              modal.classList.remove('open');
+              this.loadChapter(idx, true);
+            };
+            modal.appendChild(btn);
+          });
+        }
+
+        addCameraShake(amount) {
+          this.camera.shake = Math.min(20, Math.max(this.camera.shake, amount));
+        }
+
+        triggerRespawn() {
+          if (this.respawning) return;
+          this.respawning = true;
+          this.fadeAlpha = 0.01;
+        }
+
+        screenToWorld(sx, sy) {
+          const z = this.camera.zoom;
+          return {
+            x: sx / z + this.camera.x,
+            y: sy / z + this.camera.y
+          };
+        }
+
+        // Context-Sensitive Companion Command (F key or Mobile MUI button)
+        commandMuiContext() {
+          if (!this.mui || this.mui.mode === 'CAGED') return;
+          this.lana.gestureTimer = 0.45;
+
+          // 1. Check nearby cuttable ropes/vines
+          for (const r of this.level.ropes) {
+            if (!r.cut && Math.abs(r.anchorX - this.lana.x) < 280) {
+              this.mui.mode = 'ACTION';
+              this.mui.actionTarget = { type: 'ROPE', x: r.anchorX, y: r.anchorY + r.length * 0.65, ref: r };
+              sound.playMuiChirp(true);
+              return;
+            }
+          }
+
+          // 2. Check nearby narrow vents
+          for (const v of this.level.vents) {
+            if (Math.abs(v.x - this.lana.x) < 240) {
+              this.mui.mode = 'ACTION';
+              this.mui.actionTarget = { type: 'VENT', x: v.x + v.w * 0.5, y: v.y + 10, ref: v };
+              sound.playMuiChirp(true);
+              return;
+            }
+          }
+
+          // 3. Check nearby Spider-Mech for Hypnosis / Distraction Pulse
+          for (const e of this.level.enemies) {
+            if (e.hypnotizedTimer <= 0 && Math.abs(e.x - this.lana.x) < 340) {
+              this.mui.mode = 'ACTION';
+              this.mui.actionTarget = { type: 'HYPNOSIS', x: e.x - e.dir * 85, y: e.y + 30, ref: e };
+              sound.playMuiChirp(true);
+              return;
+            }
+          }
+
+          // 4. Check nearby pressure plate
+          for (const p of this.level.plates) {
+            if (Math.abs(p.x - this.lana.x) < 240) {
+              this.mui.mode = 'STAY';
+              this.mui.targetX = p.x + p.w * 0.5;
+              sound.playMuiChirp(true);
+              return;
+            }
+          }
+
+          // 5. Toggle Stay at current position vs Follow
+          if (this.mui.mode === 'FOLLOW') {
+            this.mui.mode = 'STAY';
+            this.mui.targetX = this.mui.x + this.mui.w * 0.5;
+            sound.playMuiChirp(true);
+          } else {
+            this.recallMui();
+          }
+        }
+
+        // Direct Click/Tap Command in World Space
+        commandMuiAtPoint(wx, wy) {
+          if (!this.mui || this.mui.mode === 'CAGED') return;
+          this.lana.gestureTimer = 0.45;
+
+          // Check if clicked near a cuttable rope
+          for (const r of this.level.ropes) {
+            if (!r.cut && dist(wx, wy, r.anchorX, r.anchorY + r.length * 0.6) < 85) {
+              this.mui.mode = 'ACTION';
+              this.mui.actionTarget = { type: 'ROPE', x: r.anchorX, y: r.anchorY + r.length * 0.65, ref: r };
+              sound.playMuiChirp(true);
+              return;
+            }
+          }
+
+          // Check if clicked near a vent
+          for (const v of this.level.vents) {
+            if (dist(wx, wy, v.x + v.w * 0.5, v.y + 12) < 80) {
+              this.mui.mode = 'ACTION';
+              this.mui.actionTarget = { type: 'VENT', x: v.x + v.w * 0.5, y: v.y + 10, ref: v };
+              sound.playMuiChirp(true);
+              return;
+            }
+          }
+
+          // Check if clicked near an enemy mech (Hypnosis pulse)
+          for (const e of this.level.enemies) {
+            if (dist(wx, wy, e.x + e.w * 0.5, e.y + e.h * 0.5) < 95) {
+              this.mui.mode = 'ACTION';
+              this.mui.actionTarget = { type: 'HYPNOSIS', x: e.x - e.dir * 85, y: e.y + 30, ref: e };
+              sound.playMuiChirp(true);
+              return;
+            }
+          }
+
+          // Otherwise send Mui to Stay at clicked X coordinate
+          this.mui.mode = 'STAY';
+          this.mui.targetX = wx;
+          sound.playMuiChirp(true);
+        }
+
+        recallMui() {
+          if (!this.mui || this.mui.mode === 'CAGED') return;
+          this.lana.gestureTimer = 0.35;
+          this.mui.mode = 'FOLLOW';
+          this.mui.actionTarget = null;
+          sound.playMuiChirp(true);
+        }
+
+        update(dt) {
+          this.time += dt;
+
+          // Ambient floating spores/fireflies
+          for (const p of this.particles) {
+            p.x += p.speedX * dt;
+            p.y += Math.sin(this.time * 1.5 + p.phase) * 14 * dt;
+            if (p.x > 3100) p.x = -50;
+          }
+
+          if (!this.started) return;
+
+          // Smooth 0.5s fade-to-black instant checkpoint respawn
+          if (this.respawning) {
+            this.fadeAlpha += dt * 2.2;
+            if (this.fadeAlpha >= 1) {
+              this.loadChapter(this.chapterIndex, false);
+              this.respawning = false;
+            }
+            return;
+          } else if (this.fadeAlpha > 0) {
+            this.fadeAlpha = Math.max(0, this.fadeAlpha - dt * 2.2);
+          }
+
+          // Update Boxes (Rigid-body friction & Water Buoyancy!)
+          for (const b of this.level.boxes) {
+            b.x += b.vx * dt;
+            b.vx *= 0.82;
+
+            if (b.buoyant) {
+              // Clamp floating log inside its canal bounds
+              for (const w of this.level.waters) {
+                if (b.x + b.w * 0.5 >= w.x - 10 && b.x + b.w * 0.5 <= w.x + w.w + 10) {
+                  b.x = clamp(b.x, w.x + 4, w.x + w.w - b.w - 4);
+                  const bob = Math.sin(this.time * 3.5 + b.x * 0.05) * 2.2;
+                  b.y = lerp(b.y, (b.waterLevel || w.y) - b.h * 0.65 + bob, 10 * dt);
+                }
+              }
+            } else {
+              b.vy += 1200 * dt;
+              b.y += b.vy * dt;
+              for (const s of this.level.solids) {
+                if (!s.open && aabbOverlap(b, s)) {
+                  if (b.vy > 0) {
+                    b.y = s.y - b.h;
+                    b.vy = 0;
+                  }
+                }
+              }
+            }
+          }
+
+          // Update Pressure Plates & Energy Gates
+          for (const p of this.level.plates) {
+            const plateZone = { x: p.x, y: p.y - 12, w: p.w, h: 18 };
+            const isPressed =
+              aabbOverlap(this.lana, plateZone) ||
+              aabbOverlap(this.mui, plateZone) ||
+              this.level.boxes.some((b) => aabbOverlap(b, plateZone));
+
+            if (isPressed !== p.pressed) {
+              p.pressed = isPressed;
+              sound.playMechanism();
+            }
+
+            for (const s of this.level.solids) {
+              if (s.id === p.targetId) {
+                s.open = p.pressed;
+              }
+            }
+          }
+
+          // Update Ropes
+          for (const r of this.level.ropes) {
+            r.update(dt, this.time);
+          }
+
+          // Update Lana & Mui
+          this.lana.update(dt, this.level);
+          this.mui.update(dt, this.lana, this.level);
+
+          // Release Mui from cage once cage door opens
+          if (this.mui.mode === 'CAGED') {
+            const cageDoor = this.level.solids.find((s) => s.id === 'cageDoor');
+            if (cageDoor && cageDoor.open) {
+              this.mui.mode = 'FOLLOW';
+              sound.playMuiChirp(true);
+            }
+          }
+
+          // Check Lethal Waters / Pits
+          for (const w of this.level.waters) {
+            if (w.lethal && aabbOverlap(this.lana, w)) {
+              this.triggerRespawn();
+            }
+          }
+          if (this.lana.y > 760) {
+            this.triggerRespawn();
+          }
+
+          // Update Enemy AI
+          for (const e of this.level.enemies) {
+            e.update(dt, this.lana, this.mui, this.level.solids);
+          }
+          for (const d of this.level.drones) {
+            d.update(dt, this.lana, this.mui);
+          }
+
+          // Check Chapter Completion Portal
+          if (this.lana.x >= this.level.goalX) {
+            if (this.chapterIndex < CHAPTERS.length - 1) {
+              sound.playMuiChirp(true);
+              this.loadChapter(this.chapterIndex + 1, true);
+            } else {
+              // Finale Complete!
+              document.getElementById('victory-screen').classList.add('show');
+            }
+          }
+
+          // Dynamic Cinematic Camera (Lerp + Look-ahead + Puzzle Zoom-out)
+          const baseScale = Math.min(viewW / 1180, viewH / 660);
+          const nearEnemy = this.level.enemies.some((e) => Math.abs(e.x - this.lana.x) < 420);
+          const targetZoom = baseScale * (nearEnemy ? 0.90 : 1.0);
+          this.camera.zoom = lerp(this.camera.zoom, targetZoom, 3.2 * dt);
+
+          const lookAhead = this.lana.facing * 125;
+          const visibleW = viewW / this.camera.zoom;
+          const visibleH = viewH / this.camera.zoom;
+
+          const desiredCamX = clamp(this.lana.x + lookAhead - visibleW * 0.42, 0, Math.max(0, 2900 - visibleW));
+          const desiredCamY = clamp(this.lana.y - visibleH * 0.62, -40, 140);
+
+          this.camera.x = lerp(this.camera.x, desiredCamX, 5.2 * dt);
+          this.camera.y = lerp(this.camera.y, desiredCamY, 4.5 * dt);
+
+          if (this.camera.shake > 0) {
+            this.camera.shake = Math.max(0, this.camera.shake - dt * 28);
+          }
+        }
+
+        // -----------------------------------------------------------------------
+        // PAINTERLY MULTI-LAYER PARALLAX RENDERING
+        // -----------------------------------------------------------------------
+        draw() {
+          ctx.save();
+          ctx.scale(dpr, dpr);
+
+          const pal = this.level.palette;
+
+          // LAYER 0: Sky Gradient
+          const skyGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+          skyGrad.addColorStop(0, pal.skyTop);
+          skyGrad.addColorStop(0.58, pal.skyMid);
+          skyGrad.addColorStop(1, pal.skyBottom);
+          ctx.fillStyle = skyGrad;
+          ctx.fillRect(0, 0, viewW, viewH);
+
+          // LAYER 1: Giant Ringed Alien Planet & Twin Moons (0.04x Parallax)
+          const planetX = viewW * 0.72 - this.camera.x * 0.04;
+          const planetY = viewH * 0.24;
+          ctx.save();
+          ctx.fillStyle = pal.sunColor;
+          ctx.globalAlpha = 0.28;
+          ctx.beginPath();
+          ctx.arc(planetX, planetY, Math.min(viewW, viewH) * 0.16, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Planetary Rings
+          ctx.strokeStyle = pal.sunColor;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(planetX, planetY, Math.min(viewW, viewH) * 0.28, Math.min(viewW, viewH) * 0.055, -0.22, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          // Chapter 1 Dramatic Alien Invasion Drop-Pods Descending in Distant Sky
+          if (this.level.invasionShips) {
+            for (let i = 0; i < 4; i++) {
+              const sx = ((i * 380 + 260) - this.camera.x * 0.08) % (viewW + 200);
+              const sy = ((this.time * 18 + i * 130) % (viewH * 0.55)) + 30;
+              ctx.strokeStyle = 'rgba(254, 202, 202, 0.35)';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(sx, sy - 45);
+              ctx.lineTo(sx, sy);
+              ctx.stroke();
+              ctx.fillStyle = '#1e293b';
+              ctx.beginPath();
+              ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // LAYER 2: Distant Misty Mountain Silhouettes (0.14x Parallax)
+          this.drawMountainLayer(0.14, pal.mountainFar, 0.56, 130, 0.0022);
+
+          // LAYER 3: Mid-Ground Ancient Monolith Ruins & Pine/Willow Silhouettes (0.32x Parallax)
+          this.drawMountainLayer(0.32, pal.mountainMid, 0.68, 85, 0.004);
+          this.drawMidgroundMonoliths(0.32, pal.mountainMid);
+
+          // WORLD SPACE CAMERA TRANSFORM (LAYER 4: Playable Terrain & Entities)
+          ctx.save();
+          const shakeX = (Math.random() - 0.5) * this.camera.shake;
+          const shakeY = (Math.random() - 0.5) * this.camera.shake;
+          ctx.scale(this.camera.zoom, this.camera.zoom);
+          ctx.translate(-this.camera.x + shakeX, -this.camera.y + shakeY);
+
+          // Water Basins (Behind terrain lips)
+          for (const w of this.level.waters) {
+            const wGrad = ctx.createLinearGradient(w.x, w.y, w.x, w.y + w.h);
+            if (w.lethal) {
+              wGrad.addColorStop(0, 'rgba(244, 63, 94, 0.65)');
+              wGrad.addColorStop(1, 'rgba(15, 23, 42, 0.95)');
+            } else {
+              wGrad.addColorStop(0, 'rgba(56, 189, 248, 0.62)');
+              wGrad.addColorStop(1, 'rgba(3, 105, 161, 0.92)');
+            }
+            ctx.fillStyle = wGrad;
+            ctx.fillRect(w.x, w.y, w.w, w.h);
+
+            // Animated shimmering water surface ripples
+            ctx.strokeStyle = w.lethal ? 'rgba(253, 164, 175, 0.6)' : 'rgba(224, 242, 254, 0.65)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let wx = w.x; wx <= w.x + w.w; wx += 18) {
+              const wy = w.y + Math.sin(this.time * 4 + wx * 0.06) * 2.5;
+              if (wx === w.x) ctx.moveTo(wx, wy);
+              else ctx.lineTo(wx, wy);
+            }
+            ctx.stroke();
+          }
+
+          // Narrow Companion Vents
+          for (const v of this.level.vents) {
+            ctx.fillStyle = '#090d16';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.fillRect(v.x, v.y, v.w, v.h);
+            ctx.strokeRect(v.x, v.y, v.w, v.h);
+          }
+
+          // Playable Foreground Terrain & Energy Gates
+          for (const s of this.level.solids) {
+            if (s.isGate) {
+              if (s.open) {
+                // Subtle retracted frame
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+                ctx.strokeRect(s.x, s.y, s.w, s.h);
+              } else {
+                // Glowing alien energy barrier / bridge
+                ctx.fillStyle = 'rgba(14, 165, 233, 0.72)';
+                ctx.shadowColor = '#38bdf8';
+                ctx.shadowBlur = 12;
+                ctx.fillRect(s.x, s.y, s.w, s.h);
+                ctx.shadowBlur = 0;
+              }
+              continue;
+            }
+
+            // Rich Painterly Earth & Grass Cap
+            ctx.fillStyle = pal.groundFill;
+            ctx.beginPath();
+            ctx.roundRect(s.x, s.y, s.w, s.h, 8);
+            ctx.fill();
+
+            // Top Lush Turf Layer
+            ctx.fillStyle = pal.groundTop;
+            ctx.beginPath();
+            ctx.roundRect(s.x, s.y, s.w, 14, [8, 8, 2, 2]);
+            ctx.fill();
+          }
+
+          // Pressure Plates
+          for (const p of this.level.plates) {
+            const offset = p.pressed ? 5 : 0;
+            ctx.fillStyle = p.pressed ? '#38bdf8' : '#f59e0b';
+            ctx.fillRect(p.x, p.y + offset, p.w, p.h - offset);
+          }
+
+          // Cuttable Ropes / Vines
+          for (const r of this.level.ropes) {
+            r.draw(ctx);
+          }
+
+          // Movable Crates & Floating Logs
+          for (const b of this.level.boxes) {
+            if (b.buoyant) {
+              // Painterly Wooden Raft/Log
+              ctx.fillStyle = '#78350f';
+              ctx.strokeStyle = '#451a03';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.roundRect(b.x, b.y, b.w, b.h, 10);
+              ctx.fill();
+              ctx.stroke();
+            } else {
+              // Ancient Ruin Push-Crate
+              ctx.fillStyle = '#334155';
+              ctx.strokeStyle = '#38bdf8';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.roundRect(b.x, b.y, b.w, b.h, 6);
+              ctx.fill();
+              ctx.stroke();
+              // Glowing glyph
+              ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+              ctx.strokeRect(b.x + 10, b.y + 10, b.w - 20, b.h - 20);
+            }
+          }
+
+          // Chapter Goal Beacon (Warm Golden Sanctuary Archway)
+          this.drawGoalSanctuary(ctx, this.level.goalX, 490);
+
+          // Protagonist & Companion
+          this.mui.draw(ctx);
+          this.lana.draw(ctx, this.time);
+
+          // Swaying Tall Stealth Grass (Rendered slightly over Lana's legs for depth!)
+          for (const g of this.level.tallGrass) {
+            ctx.strokeStyle = pal.groundTop;
+            ctx.lineWidth = 2.6;
+            ctx.lineCap = 'round';
+            for (let gx = g.x; gx <= g.x + g.w; gx += 7) {
+              const sway = Math.sin(this.time * 2.8 + gx * 0.05) * 6;
+              const bladeH = 22 + (gx % 11);
+              ctx.beginPath();
+              ctx.moveTo(gx, g.y + g.h);
+              ctx.quadraticCurveTo(gx + sway * 0.5, g.y + g.h - bladeH * 0.5, gx + sway, g.y + g.h - bladeH);
+              ctx.stroke();
+            }
+          }
+
+          // Enemy Spider-Mechs & Scanner Drones
+          for (const e of this.level.enemies) {
+            e.draw(ctx, this.time);
+          }
+          for (const d of this.level.drones) {
+            d.draw(ctx);
+          }
+
+          // Diegetic Minimalist World Prompts (Subtle floating icons near interactive targets)
+          this.drawDiegeticPrompts(ctx);
+
+          // Bioluminescent Pollen / Spores
+          ctx.fillStyle = 'rgba(254, 249, 195, 0.55)';
+          for (const p of this.particles) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore(); // End World Camera Transform
+
+          // LAYER 5: Close-Up Foreground Silhouette Foliage (1.35x Parallax framing)
+          this.drawForegroundSilhouettes();
+
+          // Respawn Fade-to-Black Curtain
+          if (this.fadeAlpha > 0) {
+            ctx.fillStyle = `rgba(4, 9, 14, ${clamp(this.fadeAlpha, 0, 1)})`;
+            ctx.fillRect(0, 0, viewW, viewH);
+          }
+
+          ctx.restore();
+        }
+
+        drawMountainLayer(parallax, color, baseHeightRatio, amplitude, freq) {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(0, viewH);
+          for (let sx = 0; sx <= viewW + 40; sx += 24) {
+            const wx = sx + this.camera.x * parallax;
+            const h =
+              Math.sin(wx * freq) * amplitude +
+              Math.cos(wx * freq * 2.3) * (amplitude * 0.42);
+            ctx.lineTo(sx, viewH * baseHeightRatio - h);
+          }
+          ctx.lineTo(viewW, viewH);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        drawMidgroundMonoliths(parallax, color) {
+          ctx.fillStyle = color;
+          for (let i = 0; i < 8; i++) {
+            const wx = i * 440 + 180;
+            const sx = wx - this.camera.x * parallax;
+            if (sx < -120 || sx > viewW + 120) continue;
+            const h = 140 + (i % 3) * 55;
+            const y = viewH * 0.72 - h;
+            ctx.fillRect(sx, y, 28, h + 150);
+            // Glowing alien rune slit
+            ctx.fillStyle = 'rgba(125, 211, 252, 0.28)';
+            ctx.fillRect(sx + 11, y + 22, 6, 48);
+            ctx.fillStyle = color;
+          }
+        }
+
+        drawGoalSanctuary(ctx, gx, gy) {
+          ctx.save();
+          const grad = ctx.createRadialGradient(gx, gy - 60, 8, gx, gy - 60, 95);
+          grad.addColorStop(0, 'rgba(253, 224, 71, 0.65)');
+          grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(gx, gy - 60, 95, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Stone Archway
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(gx, gy - 55, 34, Math.PI, 0);
+          ctx.lineTo(gx + 34, gy);
+          ctx.moveTo(gx - 34, gy - 55);
+          ctx.lineTo(gx - 34, gy);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        drawDiegeticPrompts(ctx) {
+          ctx.save();
+          ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+          ctx.textAlign = 'center';
+
+          // Prompt near pushable crates
+          for (const b of this.level.boxes) {
+            if (dist(this.lana.x, this.lana.y, b.x, b.y) < 85 && !this.lana.grabbedBox) {
+              this.drawPromptBadge(ctx, b.x + b.w * 0.5, b.y - 18, 'E / GRAB');
+            }
+          }
+
+          // Prompt near cuttable ropes
+          for (const r of this.level.ropes) {
+            if (!r.cut && Math.abs(this.lana.x - r.anchorX) < 220) {
+              this.drawPromptBadge(ctx, r.anchorX, r.anchorY + r.length * 0.5, 'F / MUI');
+            }
+          }
+
+          // Prompt near vents
+          for (const v of this.level.vents) {
+            if (Math.abs(this.lana.x - v.x) < 180) {
+              this.drawPromptBadge(ctx, v.x + v.w * 0.5, v.y - 16, 'F / VENT');
+            }
+          }
+
+          ctx.restore();
+        }
+
+        drawPromptBadge(ctx, x, y, label) {
+          const w = ctx.measureText(label).width + 14;
+          ctx.fillStyle = 'rgba(9, 20, 27, 0.78)';
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.6)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(x - w * 0.5, y - 11, w, 20, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillText(label, x, y + 3);
+        }
+
+        drawForegroundSilhouettes() {
+          ctx.fillStyle = 'rgba(4, 10, 15, 0.72)';
+          for (let i = 0; i < 6; i++) {
+            const sx = ((i * 580 - this.camera.x * 1.38) % (viewW + 400));
+            const rx = sx < -150 ? sx + viewW + 400 : sx;
+            ctx.beginPath();
+            ctx.ellipse(rx, viewH + 10, 95, 36, 0, Math.PI, 0);
+            ctx.fill();
+          }
+        }
+      }
+
+      // -------------------------------------------------------------------------
+      // 10. INITIALIZATION & UI EVENT BINDINGS
+      // -------------------------------------------------------------------------
+      const game = new GameEngine();
+
+      document.getElementById('play-btn').addEventListener('click', () => {
+        sound.init();
+        if (sound.ctx && sound.ctx.state === 'suspended') {
+          sound.ctx.resume();
+        }
+        document.getElementById('title-screen').classList.add('hidden');
+        document.getElementById('touch-controls').classList.add('active');
+        game.started = true;
+        game.loadChapter(0, true);
+
+        // Request fullscreen on supported browsers cleanly
+        const el = document.documentElement;
+        if (el.requestFullscreen && !document.fullscreenElement) {
+          el.requestFullscreen().catch(() => {});
+        }
+      });
+
+      document.getElementById('replay-all-btn').addEventListener('click', () => {
+        document.getElementById('victory-screen').classList.remove('show');
+        game.loadChapter(0, true);
+      });
+
+      document.getElementById('chapter-menu-btn').addEventListener('click', () => {
+        document.getElementById('chapter-modal').classList.toggle('open');
+      });
+
+      document.getElementById('restart-btn').addEventListener('click', () => {
+        if (game.started) game.triggerRespawn();
+      });
+
+      document.getElementById('mute-btn').addEventListener('click', () => {
+        sound.init();
+        const isMuted = sound.toggleMute();
+        document.getElementById('icon-sound-on').style.display = isMuted ? 'none' : 'block';
+        document.getElementById('icon-sound-off').style.display = isMuted ? 'block' : 'none';
+      });
+
+      document.getElementById('fullscreen-btn').addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      // 60 FPS Main Animation Loop
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        game.update(dt);
+        game.draw();
+
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = () => {
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
